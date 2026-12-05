@@ -570,7 +570,10 @@ function simBenignUser() {
   renderAll();
 }
 function simSlowDrip() { advanceTime(40); injectEvent('192.168.56.108', cfg.FAIL_WEIGHT, 'ssh'); }
-function simWhitelisted() { for (let i = 0; i < 6; i++) injectEvent('192.168.56.1', cfg.FAIL_WEIGHT, 'ssh'); }
+function simWhitelisted() {
+  const wIp = (cfg.WHITELIST.trim().split(/\s+/)[0] || '127.0.0.1');
+  for (let i = 0; i < 6; i++) injectEvent(wIp, cfg.FAIL_WEIGHT, 'ssh');
+}
 function simPortScan() { injectEvent('192.168.56.102', cfg.SCAN_WEIGHT, 'portscan'); }
 function simDistributed() {
   for (let i = 1; i <= 20; i++) for (let k = 0; k < 3; k++) injectEvent(`192.168.56.${200 + i}`, cfg.FAIL_WEIGHT, 'ssh');
