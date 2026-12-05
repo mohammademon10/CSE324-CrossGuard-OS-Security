@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CrossGuard v0.2 — Full Project Console</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #121826;
+    --panel-2: #182032;
+    --border: #263147;
+    --text: #e5ecf6;
+    --muted: #8b9bb4;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 14px 22px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .shield {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    display: grid; place-items: center; font-weight: 800; font-size: 16px;
+  }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; }
+  .brand small { color: var(--muted); font-size: 12px; display: block; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--accent);
+  }
+  .controls-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  button {
+    cursor: pointer; border: 1px solid var(--border); background: var(--panel-2);
+    color: var(--text); padding: 7px 12px; border-radius: 7px; font-size: 12.5px;
+    font-weight: 600; transition: 0.15s ease;
+  }
+  button:hover { border-color: var(--accent); background: #1e293b; }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  button.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
+  button.primary:hover { background: #0369a1; }
+  button.danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+  button.danger:hover { background: rgba(239,68,68,0.25); }
+  button.warn { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.45); color: #fcd34d; }
+  button.warn:hover { background: rgba(245,158,11,0.25); }
+  button.ok { background: rgba(34,197,94,0.14); border-color: rgba(34,197,94,0.45); color: #86efac; }
+  button.ok:hover { background: rgba(34,197,94,0.25); }
+
+  nav.tabs {
+    display: flex; gap: 6px; padding: 10px 22px; background: var(--panel);
+    border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  nav.tabs button { background: transparent; border-color: transparent; color: var(--muted); }
+  nav.tabs button.active { background: var(--panel-2); border-color: var(--border); color: var(--text); }
+
+  main { padding: 18px 22px; max-width: 1460px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; }
+  .grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .grid-code { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+  @media (max-width: 1024px) { .grid-2, .grid-equal, .grid-code { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .card h2 {
+    margin: 0 0 10px 0; font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .card h2 span.sub { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+
+  .btn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+  .scenario-btn { text-align: left; padding: 9px 11px; }
+  .scenario-btn small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+  .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .field label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .field label strong { color: var(--text); font-family: var(--mono); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  input[type="text"] {
+    width: 100%; padding: 6px 9px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-family: var(--mono); font-size: 12px;
+  }
+
+  canvas { width: 100%; height: 220px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; display: block; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; }
+  td.mono { font-family: var(--mono); }
+
+  .logbox {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; height: 230px; overflow-y: auto; font-family: var(--mono); font-size: 11.5px;
+    white-space: pre-wrap;
+  }
+  .log-HIGH { color: #fca5a5; }
+  .log-MEDIUM { color: #fcd34d; }
+  .log-INFO { color: #7dd3fc; }
+  .log-OK { color: #86efac; }
+
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 11px;
+    font-weight: 700; font-family: var(--mono);
+  }
+  .b-ban { background: rgba(239,68,68,0.2); color: #fca5a5; }
+  .b-ok { background: rgba(34,197,94,0.2); color: #86efac; }
+  .b-warn { background: rgba(245,158,11,0.2); color: #fcd34d; }
+  .b-info { background: rgba(56,189,248,0.2); color: #7dd3fc; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 720px) { .stat-row { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .stat .v { font-size: 20px; font-weight: 700; font-family: var(--mono); margin-top: 2px; }
+
+  .pipeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 820px) { .pipeline { grid-template-columns: 1fr; } }
+  .source-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 11px; }
+  .source-box h3 { margin: 0 0 6px 0; font-size: 13px; display: flex; justify-content: space-between; }
+
+  .test-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 12.5px; font-family: var(--mono);
+  }
+  .notice {
+    background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.3);
+    border-radius: 8px; padding: 10px 12px; font-size: 12.5px; color: #bae6fd; margin-bottom: 14px;
+  }
+  .cmd-row {
+    display: grid; grid-template-columns: 190px 1fr auto auto; gap: 8px; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+  }
+  @media (max-width: 900px) { .cmd-row { grid-template-columns: 1fr; } }
+  .cmd-code {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 9px; font-family: var(--mono); font-size: 11.5px; overflow-x: auto; white-space: nowrap;
+  }
+  .file-list { max-height: 540px; overflow-y: auto; }
+  .file-btn {
+    display: block; width: 100%; text-align: left; background: transparent; border: none;
+    border-bottom: 1px solid var(--border); border-radius: 0; padding: 7px 9px; font-family: var(--mono); font-size: 12px;
+  }
+  .file-btn.active { background: var(--panel-2); color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="shield">CG</div>
+    <div>
+      <h1>CrossGuard v0.2 — Full Project Console</h1>
+      <small>Simulator + Real WSL Tests + Remote VM Lab Runner + Benchmark Analyzer + Code Explorer</small>
+    </div>
+  </div>
+  <div class="controls-bar">
+    <span class="pill">Sim Clock: <span id="simClock" style="font-family:var(--mono)">0s</span></span>
+    <button onclick="advanceTime(10)">+10s</button>
+    <button onclick="advanceTime(30)">+30s</button>
+    <button onclick="advanceTime(60)">+60s</button>
+    <button id="autoTickBtn" onclick="toggleAutoTick()">Auto-Tick: OFF</button>
+    <button class="danger" onclick="resetSim()">Reset Sim</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" onclick="switchTab('detect', this)">1. Detection Simulator</button>
+  <button onclick="switchTab('tamper', this)">2. Tamper &amp; Cross-Check</button>
+  <button onclick="switchTab('tests', this)">3. Offline Tests (15/15)</button>
+  <button onclick="switchTab('remote', this)">4. Remote VM Lab Runner</button>
+  <button onclick="switchTab('charts', this)">5. Benchmark Analyzer</button>
+  <button onclick="switchTab('evidence', this)">6. Evidence Tracker</button>
+  <button onclick="switchTab('code', this)">7. Project Code</button>
+</nav>
+
+<main>
+  <!-- TAB 1: DETECTION -->
+  <section id="tab-detect" class="tab-panel active">
+    <div class="stat-row">
+      <div class="stat"><div class="k">Tracked IPs</div><div class="v" id="stTracked">0</div></div>
+      <div class="stat"><div class="k">Active Bans (nft)</div><div class="v" id="stBans" style="color:var(--red)">0</div></div>
+      <div class="stat"><div class="k">Total Alerts</div><div class="v" id="stAlerts" style="color:var(--amber)">0</div></div>
+      <div class="stat"><div class="k">Whitelist Hits</div><div class="v" id="stWhite" style="color:var(--accent)">0</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Attack &amp; Traffic Scenarios <span class="sub">Click to inject events</span></h2>
+        <div class="btn-grid">
+          <button class="danger scenario-btn" onclick="simBruteForce()">
+            SSH Brute-Force (F1)
+            <small>6 rapid failures from 192.168.56.102</small>
+          </button>
+          <button class="ok scenario-btn" onclick="simBenignUser()">
+            Benign User Typos (F2)
+            <small>2 wrong passwords + 1 success (192.168.56.105)</small>
+          </button>
+          <button class="warn scenario-btn" onclick="simSlowDrip()">
+            Slow-Drip Attack (T3)
+            <small>1 fail every 40s from 192.168.56.108 (decays)</small>
+          </button>
+          <button class="scenario-btn" onclick="simWhitelisted()">
+            Whitelisted Brute-Force (F3)
+            <small>6 failures from 192.168.56.1 (skipped)</small>
+          </button>
+          <button class="danger scenario-btn" onclick="simPortScan()">
+            Port Scan CG-SCAN (F4)
+            <small>nmap SYN flood from 192.168.56.102 (+SCAN_WEIGHT)</small>
+          </button>
+          <button class="warn scenario-btn" onclick="simDistributed()">
+            Distributed Low-Rate (F6)
+            <small>20 IPs (.201–.220) × 3 failures each</small>
+          </button>
+          <button class="scenario-btn" onclick="simWindows(true)">
+            Windows 4625 (Valid Token)
+            <small>5 failed logons from 192.168.56.110</small>
+          </button>
+          <button class="scenario-btn" onclick="simWindows(false)">
+            Windows 4625 (Bad Token)
+            <small>Ignored by parse_windows() (T6)</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>CrossGuard Config (`crossguard.conf`) <span class="sub">Live parameters</span></h2>
+        <div class="sliders">
+          <div class="field">
+            <label>BAN_SCORE <strong id="lblBanScore">5</strong></label>
+            <input type="range" id="cfgBanScore" min="2" max="15" value="5" oninput="syncCfg()" />
+          </div>
+          <div class="field">
+            <label>HALF_LIFE (s) <strong id="lblHalfLife">60</strong></label>
+            <input type="range" id="cfgHalfLife" min="10" max="180" step="5" value="60" oninput="syncCfg()" />
+          </div>
+          <div class="field">
+            <label>BAN_TIME (s) <strong id="lblBanTime">600</strong></label>
+            <input type="range" id="cfgBanTime" min="30" max="900" step="30" value="600" oninput="syncCfg()" />
+          </div>
+          <div class="field">
+            <label>FAIL_WEIGHT / SCAN_WEIGHT <strong id="lblWeights">1 / 5</strong></label>
+            <input type="range" id="cfgFailWeight" min="1" max="5" value="1" oninput="syncCfg()" />
+          </div>
+        </div>
+        <div class="field" style="margin-top:10px">
+          <label>WHITELIST (space-separated)</label>
+          <input type="text" id="cfgWhitelist" value="127.0.0.1 192.168.56.1" onchange="syncCfg()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-equal">
+      <div class="card">
+        <h2>Exponential Decay Score Chart <span class="sub">score(t) = score · 2^(-Δt / HALF_LIFE)</span></h2>
+        <canvas id="scoreChart" width="640" height="220"></canvas>
+      </div>
+      <div class="card">
+        <h2>nftables `inet crossguard blacklist` <span class="sub">Auto-expires after BAN_TIME</span></h2>
+        <div style="max-height:220px;overflow-y:auto">
+          <table>
+            <thead><tr><th>IP Address</th><th>Score</th><th>Reason</th><th>Expires In</th></tr></thead>
+            <tbody id="banTableBody"><tr><td colspan="4" style="color:var(--muted)">No active bans</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-equal">
+      <div class="card">
+        <h2>Live `alerts.log`</h2>
+        <div class="logbox" id="alertsLogBox"></div>
+      </div>
+      <div class="card">
+        <h2>Live `alerts.csv` <span class="sub">epoch,severity,type,detail</span></h2>
+        <div class="logbox" id="alertsCsvBox"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: TAMPER & CROSS-CHECK -->
+  <section id="tab-tamper" class="tab-panel">
+    <div class="pipeline">
+      <div class="source-box">
+        <h3>1. `auditd` Service <span id="srcAuditd" class="badge b-ok">RUNNING</span></h3>
+        <div style="font-size:12px;color:var(--muted)">
+          `cg_exec` rule: <strong id="srcRule" style="color:var(--green)">LOADED</strong><br/>
+          Lost events (`auditctl -s`): <strong id="srcLost" style="color:var(--text)">0</strong>
+        </div>
+      </div>
+      <div class="source-box">
+        <h3>2. `/var/log/audit/audit.log` <span id="srcLog" class="badge b-ok">INTACT</span></h3>
+        <div style="font-size:12px;color:var(--muted)">
+          Size: <strong id="srcSize" style="color:var(--text)">48200 bytes</strong><br/>
+          Recorded PIDs: <strong id="srcAudPids" style="color:var(--text)">101, 102, 103</strong>
+        </div>
+      </div>
+      <div class="source-box">
+        <h3>3. `/proc` Cross-Check <span id="srcProc" class="badge b-info">CYCLE 0</span></h3>
+        <div style="font-size:12px;color:var(--muted)">
+          `PERSIST_CYCLES`: <strong>2</strong> | `MIN_PROC_AGE`: <strong>30s</strong><br/>
+          Suspects: <strong id="srcSuspects" style="color:var(--text)">none</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Simulate Tamper &amp; Churn Scenarios (F7 / Phase 3)</h2>
+      <div class="btn-grid">
+        <button class="primary scenario-btn" onclick="runCheckCycle()">
+          Run Cross-Check Cycle (+30s)
+          <small>Executes check_audit_health + check_proc_vs_audit</small>
+        </button>
+        <button class="danger scenario-btn" onclick="tamperTruncate()">
+          Tamper: `truncate`
+          <small>Shrinks audit.log → AUDIT_LOG_SHRUNK</small>
+        </button>
+        <button class="danger scenario-btn" onclick="tamperStop()">
+          Tamper: `stop`
+          <small>Stops auditd → AUDITD_DOWN</small>
+        </button>
+        <button class="warn scenario-btn" onclick="tamperNoRule()">
+          Tamper: `norule` + `sleep 600`
+          <small>Needs 2 check cycles → UNAUDITED_PROCESS</small>
+        </button>
+        <button class="warn scenario-btn" onclick="tamperChurn()">
+          Heavy Churn: `auditctl -b 64`
+          <small>lost++ → AUDIT_EVENTS_LOST (suppresses false alarm)</small>
+        </button>
+        <button class="warn scenario-btn" onclick="tamperExecTmp()">
+          Suspicious `/tmp/payload`
+          <small>Single-source /proc check → EXEC_FROM_TMP</small>
+        </button>
+        <button class="ok scenario-btn" onclick="tamperRestore()">
+          Restore System
+          <small>Restores auditd, rules, and log size</small>
+        </button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Cross-Check &amp; Tamper Event Log</h2>
+      <div class="logbox" id="tamperLogBox"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: REAL OFFLINE TESTS -->
+  <section id="tab-tests" class="tab-panel">
+    <div class="notice">
+      Runs the <strong>actual Bash test suite</strong> (<code>crossguard/tests/run_tests.sh</code>) via WSL Ubuntu—real output, nothing mocked.
+    </div>
+    <div class="card">
+      <h2>
+        CrossGuard v0.2 Offline Unit Tests (`tests/run_tests.sh`)
+        <button class="primary" id="runTestsBtn" onclick="runRealTests()">Run 15 Real Tests Now</button>
+      </h2>
+      <div id="testsSummary" style="margin-bottom:10px;font-size:13px;color:var(--muted)">
+        Click "Run 15 Real Tests Now" to execute `bash tests/run_tests.sh` in WSL.
+      </div>
+      <div id="testsList" style="margin-bottom:12px"></div>
+      <div class="logbox" id="testsRawBox" style="height:200px"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: REMOTE VM LAB RUNNER -->
+  <section id="tab-remote" class="tab-panel">
+    <div class="notice">
+      Configure your Ubuntu &amp; Kali VMs here. Once VirtualBox VMs are running and SSH works, you can test connectivity, copy commands, or run each phase remotely and auto-save outputs to <code>evidence/</code>.
+    </div>
+    <div class="card">
+      <h2>
+        VM Connection Settings
+        <button class="primary" onclick="checkSsh()">Test Both SSH Connections</button>
+      </h2>
+      <div class="form-grid">
+        <div class="field"><label>Ubuntu IP</label><input type="text" id="vmUbuIp" value="192.168.56.101" oninput="renderRemoteCmds()" /></div>
+        <div class="field"><label>Ubuntu SSH User</label><input type="text" id="vmUbuUser" value="vboxuser" oninput="renderRemoteCmds()" /></div>
+        <div class="field"><label>Kali IP</label><input type="text" id="vmKaliIp" value="192.168.56.102" oninput="renderRemoteCmds()" /></div>
+        <div class="field"><label>Kali SSH User</label><input type="text" id="vmKaliUser" value="kali" oninput="renderRemoteCmds()" /></div>
+        <div class="field"><label>Kali Interface</label><input type="text" id="vmKaliIf" value="eth0" oninput="renderRemoteCmds()" /></div>
+        <div class="field"><label>LAB_USER</label><input type="text" id="vmLabUser" value="labuser" oninput="renderRemoteCmds()" /></div>
+        <div class="field"><label>LAB_PASSWORD</label><input type="text" id="vmLabPass" value="Lab#12345" oninput="renderRemoteCmds()" /></div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px">
+        <span>Ubuntu SSH: <span id="sshUbuStatus" class="badge b-warn">NOT TESTED</span></span>
+        <span>Kali SSH: <span id="sshKaliStatus" class="badge b-warn">NOT TESTED</span></span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Phase 1–5 Lab Commands <span class="sub">Copy or Run directly via SSH</span></h2>
+      <div id="remoteCmdList"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Remote SSH Output</h2>
+      <div class="logbox" id="remoteOutBox" style="height:220px"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: BENCHMARK ANALYZER -->
+  <section id="tab-charts" class="tab-panel">
+    <div class="card">
+      <h2>
+        Benchmark Summarizer (`bench/summarize.py`)
+        <button class="primary" onclick="runSummarize()">Run summarize.py on evidence/04_benchmark</button>
+      </h2>
+      <div id="sumStatus" style="font-size:12.5px;color:var(--muted);margin-bottom:10px">
+        Reads real `results_*.csv` files from `evidence/04_benchmark/` and generates `results_summary.csv` + `latency_boxplot.png`.
+      </div>
+      <div class="grid-equal" style="margin-top:0">
+        <div>
+          <h3 style="font-size:13px;margin:0 0 8px 0">Summary Table (`results_summary.csv`)</h3>
+          <div class="logbox" id="sumCsvBox" style="height:260px">No summary generated yet.</div>
+        </div>
+        <div>
+          <h3 style="font-size:13px;margin:0 0 8px 0">Latency Boxplot (`latency_boxplot.png`)</h3>
+          <div id="boxplotWrap" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;height:260px;display:grid;place-items:center;color:var(--muted);font-size:12.5px">
+            No chart generated yet.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: EVIDENCE TRACKER -->
+  <section id="tab-evidence" class="tab-panel">
+    <div class="notice">
+      Real VM outputs belong in <code>evidence/</code>. Use this table to verify every required folder before zipping <code>evidence.zip</code>.
+    </div>
+    <div class="card">
+      <h2>
+        `evidence/` Folder Tracker
+        <button onclick="loadEvidence()">Refresh Files</button>
+      </h2>
+      <table>
+        <thead><tr><th>Folder</th><th>Files Collected</th><th>Status</th></tr></thead>
+        <tbody id="evidenceBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 7: PROJECT CODE -->
+  <section id="tab-code" class="tab-panel">
+    <div class="grid-code">
+      <div class="card">
+        <h2>Project Files</h2>
+        <div class="file-list" id="codeFileList">Loading...</div>
+      </div>
+      <div class="card">
+        <h2 id="codeFileTitle">Select a file to view</h2>
+        <div class="logbox" id="codeContentBox" style="height:540px">Click any file on the left.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// --- Core Sim State ---
+let simTime = 0, autoTick = null;
+let cfg = { BAN_SCORE: 5, HALF_LIFE: 60, BAN_TIME: 600, FAIL_WEIGHT: 1, SCAN_WEIGHT: 5, WHITELIST: "127.0.0.1 192.168.56.1" };
+let scores = {}, bans = {}, alerts = [], whiteHits = 0;
+
+let tState = {
+  auditdUp: true, ruleLoaded: true, logSize: 48200, lastSize: 48200,
+  lost: 0, prevLost: 0, cycle: 0, unauditedPid: null, suspectCount: 0, suspectAlerted: false
+};
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'evidence') loadEvidence();
+  if (id === 'remote') renderRemoteCmds();
+  if (id === 'code') loadProjectFiles();
+}
+
+function syncCfg() {
+  cfg.BAN_SCORE = +document.getElementById('cfgBanScore').value;
+  cfg.HALF_LIFE = +document.getElementById('cfgHalfLife').value;
+  cfg.BAN_TIME = +document.getElementById('cfgBanTime').value;
+  cfg.FAIL_WEIGHT = +document.getElementById('cfgFailWeight').value;
+  cfg.WHITELIST = document.getElementById('cfgWhitelist').value;
+  document.getElementById('lblBanScore').textContent = cfg.BAN_SCORE;
+  document.getElementById('lblHalfLife').textContent = cfg.HALF_LIFE;
+  document.getElementById('lblBanTime').textContent = cfg.BAN_TIME;
+  document.getElementById('lblWeights').textContent = `${cfg.FAIL_WEIGHT} / ${cfg.SCAN_WEIGHT}`;
+  drawChart();
+}
+
+function isWhitelisted(ip) { return cfg.WHITELIST.trim().split(/\s+/).includes(ip); }
+function decayedScore(ip, now) {
+  const rec = scores[ip];
+  return rec ? rec.score * Math.pow(2, -(now - rec.lastT) / cfg.HALF_LIFE) : 0;
+}
+
+function addAlert(sev, type, detail) {
+  const epoch = Math.floor(Date.now() / 1000) + simTime;
+  const ts = new Date(epoch * 1000).toISOString().replace('T', ' ').slice(0, 19);
+  alerts.unshift({ ts, epoch, sev, type, detail });
+  if (alerts.length > 120) alerts.pop();
+  renderLogs();
+}
+
+function injectEvent(ip, weight, reason) {
+  const next = decayedScore(ip, simTime) + weight;
+  if (!scores[ip]) scores[ip] = { score: 0, lastT: simTime, history: [] };
+  scores[ip].score = next; scores[ip].lastT = simTime; scores[ip].history.push({ t: simTime, s: next });
+  if (next >= cfg.BAN_SCORE) {
+    if (isWhitelisted(ip)) {
+      whiteHits++;
+      addAlert('INFO', 'whitelist', `skip ban for ${ip} (score=${next.toFixed(2)})`);
+    } else if (!bans[ip] || bans[ip].exp <= simTime) {
+      bans[ip] = { score: next.toFixed(2), reason, exp: simTime + cfg.BAN_TIME };
+      addAlert('HIGH', 'BAN', `ip=${ip} score=${next.toFixed(2)} reason=${reason} ttl=${cfg.BAN_TIME}s`);
+    }
+  }
+  renderAll();
+}
+
+function advanceTime(dt) {
+  simTime += dt;
+  for (const ip of Object.keys(scores)) {
+    const s = decayedScore(ip, simTime);
+    scores[ip].history.push({ t: simTime, s });
+    if (s < 0.05 && (!bans[ip] || bans[ip].exp <= simTime)) delete scores[ip];
+  }
+  for (const ip of Object.keys(bans)) {
+    if (bans[ip].exp <= simTime) {
+      addAlert('INFO', 'UNBAN', `ip=${ip} ban expired after ${cfg.BAN_TIME}s`);
+      delete bans[ip];
+    }
+  }
+  renderAll();
+}
+
+function toggleAutoTick() {
+  const btn = document.getElementById('autoTickBtn');
+  if (autoTick) { clearInterval(autoTick); autoTick = null; btn.textContent = 'Auto-Tick: OFF'; }
+  else { autoTick = setInterval(() => advanceTime(5), 1000); btn.textContent = 'Auto-Tick: ON (5s/s)'; }
+}
+
+function resetSim() { simTime = 0; scores = {}; bans = {}; alerts = []; whiteHits = 0; renderAll(); }
+
+function simBruteForce() { for (let i = 0; i < 6; i++) injectEvent('192.168.56.102', cfg.FAIL_WEIGHT, 'ssh'); }
+function simBenignUser() {
+  const ip = '192.168.56.105';
+  injectEvent(ip, cfg.FAIL_WEIGHT, 'ssh'); advanceTime(2);
+  injectEvent(ip, cfg.FAIL_WEIGHT, 'ssh'); advanceTime(2);
+  addAlert('INFO', 'AUTH_OK', `ip=${ip} user=labuser login_ok=yes (score=${decayedScore(ip, simTime).toFixed(2)} < ${cfg.BAN_SCORE})`);
+  renderAll();
+}
+function simSlowDrip() { advanceTime(40); injectEvent('192.168.56.108', cfg.FAIL_WEIGHT, 'ssh'); }
+function simWhitelisted() { for (let i = 0; i < 6; i++) injectEvent('192.168.56.1', cfg.FAIL_WEIGHT, 'ssh'); }
+function simPortScan() { injectEvent('192.168.56.102', cfg.SCAN_WEIGHT, 'portscan'); }
+function simDistributed() {
+  for (let i = 1; i <= 20; i++) for (let k = 0; k < 3; k++) injectEvent(`192.168.56.${200 + i}`, cfg.FAIL_WEIGHT, 'ssh');
+  addAlert('INFO', 'DISTRIBUTED', '20 source IPs × 3 failures each (per-IP rate below BAN_SCORE)');
+}
+function simWindows(valid) {
+  if (!valid) { addAlert('INFO', 'WIN_IGNORED', 'bad WIN_TOKEN in Windows 4625 payload (dropped)'); return; }
+  for (let i = 0; i < 5; i++) injectEvent('192.168.56.110', cfg.FAIL_WEIGHT, 'windows');
+}
+
+function renderAll() {
+  document.getElementById('simClock').textContent = simTime + 's';
+  document.getElementById('stTracked').textContent = Object.keys(scores).length;
+  document.getElementById('stBans').textContent = Object.keys(bans).length;
+  document.getElementById('stAlerts').textContent = alerts.length;
+  document.getElementById('stWhite').textContent = whiteHits;
+  renderBans(); renderLogs(); drawChart();
+}
+
+function renderBans() {
+  const tb = document.getElementById('banTableBody');
+  const entries = Object.entries(bans);
+  if (!entries.length) { tb.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">No active bans</td></tr>'; return; }
+  tb.innerHTML = entries.map(([ip, b]) => `
+    <tr><td class="mono">${ip}</td><td class="mono">${b.score}</td>
+    <td><span class="badge b-ban">${b.reason}</span></td><td class="mono">${Math.max(0, b.exp - simTime)}s</td></tr>
+  `).join('');
+}
+
+function renderLogs() {
+  document.getElementById('alertsLogBox').innerHTML = alerts.map(a =>
+    `<div class="log-${a.sev}">[${a.ts}] ${a.sev} ${a.type}: ${a.detail}</div>`
+  ).join('');
+  document.getElementById('alertsCsvBox').innerHTML = 'epoch,severity,type,detail\n' + alerts.map(a =>
+    `${a.epoch},${a.sev},${a.type},"${a.detail}"`
+  ).join('\n');
+}
+
+function drawChart() {
+  const c = document.getElementById('scoreChart'), ctx = c.getContext('2d'), W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  const maxS = Math.max(cfg.BAN_SCORE + 2, ...Object.values(scores).map(r => r.score), 6);
+  const minT = Math.max(0, simTime - 180), spanT = Math.max(60, simTime - minT);
+  const yOf = s => H - 22 - ((s / maxS) * (H - 36));
+  const xOf = t => 36 + (((t - minT) / spanT) * (W - 50));
+  const yTh = yOf(cfg.BAN_SCORE);
+  ctx.strokeStyle = 'rgba(239,68,68,0.7)'; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(36, yTh); ctx.lineTo(W - 10, yTh); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#fca5a5'; ctx.font = '11px monospace'; ctx.fillText(`BAN_SCORE=${cfg.BAN_SCORE}`, 42, yTh - 5);
+  const colors = ['#38bdf8', '#f59e0b', '#a78bfa', '#22c55e', '#f472b6']; let idx = 0;
+  for (const [ip, rec] of Object.entries(scores)) {
+    const col = colors[idx++ % colors.length], pts = rec.history.filter(p => p.t >= minT);
+    if (!pts.length) continue;
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+    pts.forEach((p, i) => { const x = xOf(p.t), y = yOf(p.s); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    const curS = decayedScore(ip, simTime);
+    ctx.lineTo(xOf(simTime), yOf(curS)); ctx.stroke();
+    ctx.fillStyle = col; ctx.fillText(`${ip} (${curS.toFixed(1)})`, xOf(simTime) - 115, Math.max(14, yOf(curS) - 6));
+  }
+}
+
+// --- Tamper Simulator ---
+function logTamper(sev, msg) {
+  const box = document.getElementById('tamperLogBox'), div = document.createElement('div');
+  div.className = 'log-' + sev; div.textContent = `[cycle=${tState.cycle}] ${sev} ${msg}`; box.prepend(div);
+}
+function updateTamperUI() {
+  const a = document.getElementById('srcAuditd'); a.textContent = tState.auditdUp ? 'RUNNING' : 'DOWN';
+  a.className = 'badge ' + (tState.auditdUp ? 'b-ok' : 'b-ban');
+  const r = document.getElementById('srcRule'); r.textContent = tState.ruleLoaded ? 'LOADED' : 'MISSING';
+  r.style.color = tState.ruleLoaded ? 'var(--green)' : 'var(--red)';
+  document.getElementById('srcLost').textContent = tState.lost;
+  document.getElementById('srcSize').textContent = tState.logSize + ' bytes';
+  const lg = document.getElementById('srcLog'); lg.textContent = tState.logSize < tState.lastSize ? 'SHRUNK' : 'INTACT';
+  lg.className = 'badge ' + (tState.logSize < tState.lastSize ? 'b-ban' : 'b-ok');
+  document.getElementById('srcProc').textContent = `CYCLE ${tState.cycle}`;
+  document.getElementById('srcSuspects').textContent = tState.unauditedPid ? `pid=${tState.unauditedPid} (count=${tState.suspectCount}/2)` : 'none';
+}
+function runCheckCycle() {
+  tState.cycle++; let lossNow = false;
+  if (!tState.auditdUp) logTamper('HIGH', 'AUDITD_DOWN: auditd is not running');
+  if (tState.logSize < tState.lastSize) logTamper('HIGH', `AUDIT_LOG_SHRUNK: size ${tState.lastSize} -> ${tState.logSize}`);
+  tState.lastSize = tState.logSize;
+  if (!tState.ruleLoaded) logTamper('HIGH', 'AUDIT_RULE_MISSING: execve rule (key cg_exec) not loaded');
+  if (tState.lost > tState.prevLost) { lossNow = true; logTamper('MEDIUM', `AUDIT_EVENTS_LOST: lost ${tState.lost - tState.prevLost} events (total ${tState.lost}); cross-check suppressed`); }
+  tState.prevLost = tState.lost;
+  if (lossNow) tState.suspectCount = 0;
+  else if (tState.unauditedPid) {
+    tState.suspectCount++;
+    if (tState.suspectCount >= 2 && !tState.suspectAlerted) { tState.suspectAlerted = true; logTamper('HIGH', `UNAUDITED_PROCESS: pid=${tState.unauditedPid} comm=sleep`); }
+    else if (tState.suspectCount < 2) logTamper('INFO', `persist_filter: pid=${tState.unauditedPid} seen 1/2 cycles`);
+  } else logTamper('OK', 'cross-check clean: /proc matches auditd cg_exec');
+  updateTamperUI();
+}
+function tamperTruncate() { tState.logSize = 0; logTamper('INFO', 'Simulated: : > /var/log/audit/audit.log'); updateTamperUI(); }
+function tamperStop() { tState.auditdUp = false; logTamper('INFO', 'Simulated: systemctl stop auditd'); updateTamperUI(); }
+function tamperNoRule() { tState.ruleLoaded = false; tState.unauditedPid = 4821; tState.suspectCount = 0; tState.suspectAlerted = false; logTamper('INFO', 'Simulated: auditctl -D && sleep 600 &'); updateTamperUI(); }
+function tamperChurn() { tState.lost += 42; logTamper('INFO', 'Simulated: churn_load.sh with auditctl -b 64'); updateTamperUI(); }
+function tamperExecTmp() { logTamper('MEDIUM', 'EXEC_FROM_TMP: pid=5102 exe=/tmp/payload'); }
+function tamperRestore() {
+  tState.auditdUp = true; tState.ruleLoaded = true; tState.logSize = 48200; tState.lastSize = 48200;
+  tState.unauditedPid = null; tState.suspectCount = 0; tState.suspectAlerted = false;
+  logTamper('OK', 'System restored'); updateTamperUI();
+}
+
+// --- Real WSL Tests ---
+async function runRealTests() {
+  const btn = document.getElementById('runTestsBtn'); btn.disabled = true; btn.textContent = 'Running...';
+  try {
+    const res = await fetch('/api/run-tests', { method: 'POST' });
+    const data = await res.json();
+    document.getElementById('testsSummary').innerHTML =
+      `<span class="badge ${data.failed === 0 && data.passed > 0 ? 'b-ok' : 'b-ban'}">${data.passed} passed, ${data.failed} failed</span> in ${data.duration_s}s`;
+    const lines = (data.stdout || '').split(/\r?\n/).filter(l => l.startsWith('PASS:') || l.startsWith('FAIL:'));
+    document.getElementById('testsList').innerHTML = lines.map(l => {
+      const ok = l.startsWith('PASS:');
+      return `<div class="test-item"><span>${l.replace(/^(PASS|FAIL):\s*/, '')}</span><span class="badge ${ok ? 'b-ok' : 'b-ban'}">${ok ? 'PASS' : 'FAIL'}</span></div>`;
+    }).join('');
+    document.getElementById('testsRawBox').textContent = (data.stdout || '') + (data.stderr ? '\n[stderr]\n' + data.stderr : '');
+  } finally { btn.disabled = false; btn.textContent = 'Run 15 Real Tests Now'; }
+}
+
+// --- Remote VM Lab Runner ---
+function getVmVars() {
+  return {
+    uIp: document.getElementById('vmUbuIp').value.trim(),
+    uUser: document.getElementById('vmUbuUser').value.trim(),
+    kIp: document.getElementById('vmKaliIp').value.trim(),
+    kUser: document.getElementById('vmKaliUser').value.trim(),
+    kIf: document.getElementById('vmKaliIf').value.trim(),
+    labUser: document.getElementById('vmLabUser').value.trim(),
+    labPass: document.getElementById('vmLabPass').value.trim(),
+  };
+}
+
+function renderRemoteCmds() {
+  const v = getVmVars();
+  const rows = [
+    { label: 'P1: Ubuntu Env', host: 'ubuntu', save: '00_environment/ubuntu_env.txt', cmd: 'cat /etc/os-release && uname -r && nft --version && auditctl -v && ip -4 addr' },
+    { label: 'P1: Pre-flight', host: 'ubuntu', save: '01_setup/preflight.log', cmd: 'systemctl is-active auditd nftables crossguard && sudo nft list table inet crossguard && sudo auditctl -l | grep cg_exec' },
+    { label: 'F1: Hydra Brute-Force', host: 'kali', save: '02_functional/f1_hydra.log', cmd: `hydra -l ${v.labUser} -P /usr/share/wordlists/rockyou.txt -t 4 ssh://${v.uIp}` },
+    { label: 'F2: Benign Users', host: 'kali', save: '02_functional/f2_benign.log', cmd: `/opt/crossguard/bench/benign_users.sh ${v.uIp} ${v.labUser} '${v.labPass}' 5 2` },
+    { label: 'F4: Port Scan (nmap)', host: 'kali', save: '02_functional/f4_nmap.log', cmd: `sudo nmap -sS -p 1-2000 -T4 ${v.uIp}` },
+    { label: 'F6: Distributed Attack', host: 'kali', save: '02_functional/f6_distributed.log', cmd: `sudo /opt/crossguard/tests/attack_distributed.sh ${v.uIp} ${v.kIf} 192.168.56 20 3 20` },
+    { label: 'F7: Churn Load', host: 'ubuntu', save: '02_functional/f7_churn.log', cmd: 'sudo auditctl -b 64 && sudo /opt/crossguard/bench/churn_load.sh 60 200; sudo auditctl -b 8192' },
+    { label: 'P3: Tamper Runner', host: 'ubuntu', save: '03_tamper/tamper_run1.log', cmd: 'sudo /opt/crossguard/bench/tamper_runner.sh 120' },
+    { label: 'E1: CrossGuard (20x)', host: 'kali', save: '04_benchmark/e1_crossguard.log', cmd: `/opt/crossguard/bench/run_experiment.sh ${v.uIp} crossguard 20` },
+    { label: 'E1: fail2ban (20x)', host: 'kali', save: '04_benchmark/e1_fail2ban.log', cmd: `/opt/crossguard/bench/run_experiment.sh ${v.uIp} fail2ban 20` },
+    { label: 'E1: crowdsec (20x)', host: 'kali', save: '04_benchmark/e1_crowdsec.log', cmd: `/opt/crossguard/bench/run_experiment.sh ${v.uIp} crowdsec 20` },
+    { label: 'E4: Overhead (CG idle)', host: 'ubuntu', save: '04_benchmark/overhead_crossguard_idle.csv', cmd: '/opt/crossguard/bench/measure_overhead.sh crossguard.sh 120' },
+  ];
+  document.getElementById('remoteCmdList').innerHTML = rows.map((r, i) => `
+    <div class="cmd-row">
+      <div style="font-size:12px;font-weight:600">${r.label} <span class="badge b-info">${r.host}</span></div>
+      <div class="cmd-code" id="cmdText_${i}">${r.cmd}</div>
+      <button onclick="navigator.clipboard.writeText(document.getElementById('cmdText_${i}').textContent)">Copy</button>
+      <button class="primary" onclick="execRemote('${r.host}', ${i}, '${r.save}')">Run SSH</button>
+    </div>
+  `).join('');
+}
+
+async function checkSsh() {
+  const v = getVmVars();
+  document.getElementById('sshUbuStatus').textContent = 'TESTING...';
+  document.getElementById('sshKaliStatus').textContent = 'TESTING...';
+  const res = await fetch('/api/ssh-check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ubuntu: `${v.uUser}@${v.uIp}`, kali: `${v.kUser}@${v.kIp}` })
+  });
+  const d = await res.json();
+  const uEl = document.getElementById('sshUbuStatus'), kEl = document.getElementById('sshKaliStatus');
+  uEl.textContent = d.ubuntu.ok ? 'CONNECTED' : 'FAILED'; uEl.className = 'badge ' + (d.ubuntu.ok ? 'b-ok' : 'b-ban');
+  kEl.textContent = d.kali.ok ? 'CONNECTED' : 'FAILED'; kEl.className = 'badge ' + (d.kali.ok ? 'b-ok' : 'b-ban');
+  document.getElementById('remoteOutBox').textContent =
+    `[Ubuntu ${v.uUser}@${v.uIp}] ${d.ubuntu.output}\n[Kali ${v.kUser}@${v.kIp}] ${d.kali.output}`;
+}
+
+async function execRemote(host, idx, saveRel) {
+  const v = getVmVars();
+  const target = host === 'ubuntu' ? `${v.uUser}@${v.uIp}` : `${v.kUser}@${v.kIp}`;
+  const command = document.getElementById('cmdText_' + idx).textContent;
+  document.getElementById('remoteOutBox').textContent = `Running on ${target}: ${command} ...`;
+  const res = await fetch('/api/ssh-exec', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ target, command, save_rel: saveRel })
+  });
+  const d = await res.json();
+  document.getElementById('remoteOutBox').textContent =
+    `[exit ${d.exit_code}]${d.saved_to ? ' saved -> evidence/' + d.saved_to : ''}\n${d.stdout || ''}\n${d.stderr || ''}`;
+}
+
+// --- Benchmark Analyzer ---
+async function runSummarize() {
+  document.getElementById('sumStatus').textContent = 'Running bench/summarize.py...';
+  const res = await fetch('/api/summarize', { method: 'POST' });
+  const d = await res.json();
+  document.getElementById('sumStatus').textContent = d.ok ? 'Summary generated!' : ('Notice: ' + (d.stderr || d.stdout));
+  document.getElementById('sumCsvBox').textContent = d.summary_csv || d.stderr || 'No results_*.csv found in evidence/04_benchmark/';
+  if (d.has_boxplot) {
+    document.getElementById('boxplotWrap').innerHTML = `<img src="/api/charts/latency_boxplot.png?t=${Date.now()}" style="max-height:250px;max-width:100%" />`;
+  }
+}
+
+// --- Evidence Tracker ---
+async function loadEvidence() {
+  const res = await fetch('/api/evidence');
+  const data = await res.json();
+  document.getElementById('evidenceBody').innerHTML = Object.entries(data).map(([folder, files]) => `
+    <tr>
+      <td class="mono">evidence/${folder}/</td>
+      <td class="mono">${files.length ? files.join(', ') : '<span style="color:var(--muted)">empty</span>'}</td>
+      <td><span class="badge ${files.length ? 'b-ok' : 'b-warn'}">${files.length} file(s)</span></td>
+    </tr>
+  `).join('');
+}
+
+// --- Project Code Explorer ---
+let loadedFiles = false;
+let staticMode = false;
+
+async function loadProjectFiles() {
+  if (loadedFiles) return;
+  let files = [];
+  try {
+    const res = await fetch('/api/files');
+    if (!res.ok) throw new Error('no api');
+    const d = await res.json();
+    files = d.files || [];
+  } catch {
+    staticMode = true;
+    try {
+      const res = await fetch('./files_manifest.json');
+      const d = await res.json();
+      files = d.files || [];
+    } catch { files = []; }
+  }
+  loadedFiles = true;
+  document.getElementById('codeFileList').innerHTML = files.length
+    ? files.map(f => `<button class="file-btn" onclick="openFile('${f}', this)">${f}</button>`).join('')
+    : '<div style="padding:10px;color:var(--muted)">No files manifest found.</div>';
+}
+
+async function openFile(rel, btn) {
+  document.querySelectorAll('.file-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('codeFileTitle').textContent = rel;
+  try {
+    if (!staticMode) {
+      const res = await fetch('/api/file?path=' + encodeURIComponent(rel));
+      if (res.ok) {
+        const d = await res.json();
+        document.getElementById('codeContentBox').textContent = d.content || d.error;
+        return;
+      }
+    }
+    const res = await fetch('./' + rel);
+    document.getElementById('codeContentBox').textContent = res.ok ? await res.text() : 'Unable to load file in static mode.';
+  } catch (e) {
+    document.getElementById('codeContentBox').textContent = 'Error loading file: ' + e.message;
+  }
+}
+
+// Init
+fetch('/api/config').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(c => {
+  cfg = { ...cfg, ...c };
+  document.getElementById('cfgBanScore').value = cfg.BAN_SCORE;
+  document.getElementById('cfgHalfLife').value = cfg.HALF_LIFE;
+  document.getElementById('cfgBanTime').value = cfg.BAN_TIME;
+  document.getElementById('cfgFailWeight').value = cfg.FAIL_WEIGHT;
+  document.getElementById('cfgWhitelist').value = cfg.WHITELIST;
+  syncCfg();
+}).catch(() => {
+  staticMode = true;
+  syncCfg();
+  const s = document.getElementById('testsSummary');
+  if (s) s.innerHTML = '<span class="badge b-warn">STATIC HOSTING MODE</span> Detection &amp; Tamper Simulators + Code Explorer work in browser. Run <code>python ui/server.py</code> locally to execute WSL tests &amp; SSH.';
+});
+updateTamperUI();
+renderAll();
+</script>
+</body>
+</html>

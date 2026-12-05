@@ -1,0 +1,50 @@
+name: Deploy CrossGuard Console to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble static site
+        run: |
+          mkdir -p _site
+          cp ui/index.html _site/index.html
+          cp TESTING_GUIDE.md _site/TESTING_GUIDE.md
+          cp -r crossguard _site/crossguard
+          python3 - <<'EOF'
+          import json, os
+          files = []
+          for root, _, fns in os.walk("crossguard"):
+              for fn in sorted(fns):
+                  files.append(os.path.join(root, fn).replace("\\", "/"))
+          files.append("TESTING_GUIDE.md")
+          with open("_site/files_manifest.json", "w") as f:
+              json.dump({"files": sorted(files)}, f, indent=2)
+          EOF
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
